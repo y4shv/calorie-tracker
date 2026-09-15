@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -40,10 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil3.compose.AsyncImage
+import java.io.File
 import com.personal.calorietracker.data.local.entity.FoodItem
 import com.personal.calorietracker.data.local.entity.MealEntry
 import com.personal.calorietracker.data.local.entity.MealType
@@ -224,13 +229,26 @@ private fun SwipeToDeleteMealCard(mealWithItems: MealWithItems, onDelete: () -> 
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
-                            val totalKcal = mealWithItems.items.sumOf { it.kcal }.roundToInt()
-                            Text("$totalKcal kcal", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "${mealWithItems.items.size} item${if (mealWithItems.items.size == 1) "" else "s"}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            mealWithItems.meal.photoUris.firstOrNull()?.let { photoPath ->
+                                AsyncImage(
+                                    model = File(photoPath),
+                                    contentDescription = "Meal photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                                Spacer(modifier = Modifier.size(12.dp))
+                            }
+                            Column {
+                                val totalKcal = mealWithItems.items.sumOf { it.kcal }.roundToInt()
+                                Text("$totalKcal kcal", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "${mealWithItems.items.size} item${if (mealWithItems.items.size == 1) "" else "s"}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                         Icon(
                             if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,

@@ -32,15 +32,15 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 - [x] Unit tests for grams rescaling (10 tests in NutritionCalcTest, all passing)
 - [x] Build, commit
 
-**CHECKPOINT 1** — not reached yet.
+**CHECKPOINT 1** — reached 2026-09-15. APK built at app/build/outputs/apk/debug/app-debug.apk (no device attached). User chose to defer all testing to the end of the build, so phases continue without waiting for checkpoint feedback.
 
 ## Phase 3: Photo meal logging
-- [ ] Snap your meal flow (1-4 photos, tip card, note field)
-- [ ] Compress images, save to app-private storage
-- [ ] Step A call, needMorePhotos handling, clarifying questions -> Step B
-- [ ] Review screen with grams range, save as MealEntry (PHOTO) with photo URIs
-- [ ] Meal photo thumbnail on Today cards
-- [ ] Build, commit
+- [x] Snap your meal flow (1-4 photos from Photo Picker or camera, tip card, note field)
+- [x] Compress images (1024px long edge, JPEG 80, EXIF rotation applied), save to app-private storage (MealPhotoStore)
+- [x] Step A call, needMorePhotos handling (re-run step A), clarifying questions as chips -> Step B
+- [x] Review screen with grams range, save as MealEntry (PHOTO) with photo URIs; Re-analyze re-runs step A for photo meals
+- [x] Meal photo thumbnail on Today cards
+- [x] Build, commit
 
 ## Phase 4: Health Connect (Samsung Health)
 - [ ] Manifest permissions, rationale activity, activity-alias, queries

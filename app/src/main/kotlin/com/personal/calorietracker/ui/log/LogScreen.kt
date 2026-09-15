@@ -43,6 +43,7 @@ fun LogScreen(
     onNavigateToReview: () -> Unit,
     manualViewModel: LogViewModel = hiltViewModel(),
     describeViewModel: DescribeMealViewModel = hiltViewModel(),
+    photoViewModel: PhotoMealViewModel = hiltViewModel(),
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -58,12 +59,22 @@ fun LogScreen(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
+                    text = { Text("Photo") },
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
                     text = { Text("Manual") },
                 )
             }
             when (selectedTab) {
                 0 -> DescribeMealTab(
                     viewModel = describeViewModel,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateToReview = onNavigateToReview,
+                )
+                1 -> PhotoMealTab(
+                    viewModel = photoViewModel,
                     snackbarHostState = snackbarHostState,
                     onNavigateToReview = onNavigateToReview,
                 )
@@ -195,7 +206,7 @@ private fun NumberField(value: String, onValueChange: (String) -> Unit, label: S
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MealTypeDropdown(selected: MealType, onSelected: (MealType) -> Unit) {
+internal fun MealTypeDropdown(selected: MealType, onSelected: (MealType) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(

@@ -3,6 +3,7 @@ package com.personal.calorietracker.ui.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.personal.calorietracker.ai.NutritionCalc
+import com.personal.calorietracker.ai.PhotoMealAnalyzer
 import com.personal.calorietracker.ai.TextMealAnalyzer
 import com.personal.calorietracker.ai.model.FoodItemEstimate
 import com.personal.calorietracker.data.local.entity.FoodItem
@@ -46,6 +47,7 @@ class ReviewViewModel @Inject constructor(
     private val mealRepository: MealRepository,
     private val savedFoodRepository: SavedFoodRepository,
     private val textMealAnalyzer: TextMealAnalyzer,
+    private val photoMealAnalyzer: PhotoMealAnalyzer,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -142,15 +144,20 @@ class ReviewViewModel @Inject constructor(
     }
 
     fun reanalyze() {
-        val description = originalDescription
-        if (description.isNullOrBlank()) {
-            _uiState.value = _uiState.value.copy(message = "Nothing to re-analyze")
+        val state = _uiState.value
+        val isPhotoMeal = state.source == MealSource.PHOTO && state.photoUris.isNotEmpty()
+        if (!isPhotoMeal && originalDescription.isNullOrBlank()) {
+            _uiState.value = state.copy(message = "Nothing to re-analyze")
             return
         }
-        _uiState.value = _uiState.value.copy(isReanalyzing = true, message = null)
+        _uiState.value = state.copy(isReanalyzing = true, message = null)
         viewModelScope.launch {
             try {
-                val result = textMealAnalyzer.analyze(description)
+                val result = if (isPhotoMeal) {
+                    photoMealAnalyzer.analyzePhotos(state.photoUris, note.orEmpty()).parsed
+                } else {
+                    textMealAnalyzer.analyze(originalDescription!!)
+                }
                 _uiState.value = _uiState.value.copy(
                     items = result.items,
                     confidence = result.confidence,

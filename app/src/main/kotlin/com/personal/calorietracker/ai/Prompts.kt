@@ -76,20 +76,143 @@ object Prompts {
     fun buildTextMealPrompt(description: String, savedFoods: List<SavedFood>): String = buildString {
         if (savedFoods.isNotEmpty()) {
             appendLine("The user's saved foods (values per 100 g). Use these values for matching foods:")
-            savedFoods.forEach { food ->
-                appendLine(
-                    "- ${food.name}: ${food.kcalPer100g.roundToInt()} kcal, " +
-                        "protein ${food.proteinPer100g.oneDp()} g, carbs ${food.carbsPer100g.oneDp()} g, " +
-                        "fat ${food.fatPer100g.oneDp()} g, fiber ${food.fiberPer100g.oneDp()} g",
-                )
-            }
+            savedFoods.forEach { food -> appendLine(food.asPromptLine()) }
             appendLine()
         }
         appendLine("Meal description:")
         append(description.trim())
     }
 
+    // ---------------------------------------------------------------- 5.2 photo analysis, step A
+
+    val PHOTO_STEP_A_SYSTEM_INSTRUCTION = """
+        You are a nutrition estimation assistant looking at photos of a meal.
+        Identify each food and estimate grams using visible scale references (hand, spoon, plate).
+        Account for hidden oil and ghee in curries and sabzi.
+        Give a grams range for each item via gramsRangeLow and gramsRangeHigh.
+        Ask at most 3 clarifying questions, and only when the answer would change the total by more
+        than 50 kcal. Each question gets 2 to 4 short options.
+        Set needMorePhotos if portion size is impossible to judge, and say why in morePhotosReason.
+    """.trimIndent()
+
+    // ---------------------------------------------------------------- 5.3 photo analysis, step B
+
+    val PHOTO_STEP_B_SYSTEM_INSTRUCTION = """
+        You are a nutrition estimation assistant refining an earlier estimate of a meal photo.
+        You are given your previous estimate and the user's answers to your clarifying questions.
+        Apply the answers, correct the grams and macros accordingly, and return the refined result.
+        Return an empty clarifyingQuestions list and set needMorePhotos to false.
+        Account for hidden oil and ghee in curries and sabzi.
+    """.trimIndent()
+
+    val PHOTO_SCHEMA: JsonElement = buildJsonObject {
+        put("type", "OBJECT")
+        put(
+            "properties",
+            buildJsonObject {
+                put(
+                    "items",
+                    buildJsonObject {
+                        put("type", "ARRAY")
+                        put(
+                            "items",
+                            buildJsonObject {
+                                put("type", "OBJECT")
+                                put(
+                                    "properties",
+                                    buildJsonObject {
+                                        put("name", stringSchema())
+                                        put("estimatedGrams", numberSchema())
+                                        put("gramsRangeLow", numberSchema())
+                                        put("gramsRangeHigh", numberSchema())
+                                        put("kcal", numberSchema())
+                                        put("proteinG", numberSchema())
+                                        put("carbsG", numberSchema())
+                                        put("fatG", numberSchema())
+                                        put("fiberG", numberSchema())
+                                    },
+                                )
+                                put(
+                                    "required",
+                                    buildJsonArray {
+                                        add("name"); add("estimatedGrams")
+                                        add("gramsRangeLow"); add("gramsRangeHigh"); add("kcal")
+                                        add("proteinG"); add("carbsG"); add("fatG"); add("fiberG")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+                put(
+                    "clarifyingQuestions",
+                    buildJsonObject {
+                        put("type", "ARRAY")
+                        put(
+                            "items",
+                            buildJsonObject {
+                                put("type", "OBJECT")
+                                put(
+                                    "properties",
+                                    buildJsonObject {
+                                        put("id", stringSchema())
+                                        put("question", stringSchema())
+                                        put(
+                                            "options",
+                                            buildJsonObject {
+                                                put("type", "ARRAY")
+                                                put("items", stringSchema())
+                                            },
+                                        )
+                                    },
+                                )
+                                put("required", buildJsonArray { add("id"); add("question"); add("options") })
+                            },
+                        )
+                    },
+                )
+                put("needMorePhotos", booleanSchema())
+                put("morePhotosReason", stringSchema())
+                put("confidence", enumSchema(listOf("high", "medium", "low")))
+            },
+        )
+        put("required", buildJsonArray { add("items"); add("needMorePhotos"); add("confidence") })
+    }
+
+    /** The text part sent alongside the images in step A. */
+    fun buildPhotoStepAPrompt(note: String, savedFoods: List<SavedFood>): String = buildString {
+        if (savedFoods.isNotEmpty()) {
+            appendLine("The user's saved foods (values per 100 g). Use these values for matching foods:")
+            savedFoods.forEach { food -> appendLine(food.asPromptLine()) }
+            appendLine()
+        }
+        if (note.isBlank()) {
+            append("Estimate the nutrition of the meal in these photos.")
+        } else {
+            appendLine("Estimate the nutrition of the meal in these photos.")
+            appendLine("The user adds: ${note.trim()}")
+        }
+    }
+
+    /** The text part sent alongside the images in step B: the step A result plus the user's answers. */
+    fun buildPhotoStepBPrompt(stepAJson: String, answers: List<Pair<String, String>>, note: String): String =
+        buildString {
+            appendLine("Your previous estimate:")
+            appendLine(stepAJson)
+            appendLine()
+            appendLine("The user's answers to your clarifying questions:")
+            answers.forEach { (question, answer) -> appendLine("- $question -> $answer") }
+            if (note.isNotBlank()) {
+                appendLine()
+                appendLine("The user also adds: ${note.trim()}")
+            }
+        }
+
     // ---------------------------------------------------------------- shared schema helpers
+
+    private fun SavedFood.asPromptLine(): String =
+        "- $name: ${kcalPer100g.roundToInt()} kcal, protein ${proteinPer100g.oneDp()} g, " +
+            "carbs ${carbsPer100g.oneDp()} g, fat ${fatPer100g.oneDp()} g, fiber ${fiberPer100g.oneDp()} g"
 
     private fun stringSchema() = buildJsonObject { put("type", "STRING") }
     private fun numberSchema() = buildJsonObject { put("type", "NUMBER") }
