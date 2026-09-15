@@ -1,5 +1,21 @@
 # Progress
 
+## RESUME HERE
+
+**Phases 0-4 are complete, building, and committed. Next: Phase 5 (goals, weight, AI review).**
+
+Nothing is half-finished. `git status` is clean. Start Phase 5 from BUILD_SPEC.md.
+
+Standing instructions from the user (do not ask again):
+- The user tests everything at the END. Do NOT stop and wait at 🛑 checkpoints —
+  note the checkpoint in this file, print the APK path, and continue to the next phase.
+- Print the model/effort suggestion line before each phase (see CLAUDE.md), then keep working.
+
+Environment notes:
+- Build: `./gradlew assembleDebug --quiet` from the repo root. Tests: `./gradlew testDebugUnitTest --quiet`.
+- `adb` is NOT on PATH — use `~/Library/Android/sdk/platform-tools/adb`.
+- No device has been connected so far, so checkpoints have printed the APK path instead of installing.
+
 ## Phase 0: Environment and project setup
 - [x] Detect OS and check tools (JDK 22 found, Android SDK at ~/Library/Android/sdk, platform 36 + build-tools 36.1.0 present, adb present in platform-tools but not on PATH)
 - [x] Set up the repo (git init done after user accepted the Xcode license; .gitignore, local.properties)
