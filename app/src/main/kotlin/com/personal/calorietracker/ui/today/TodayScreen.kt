@@ -1,0 +1,258 @@
+package com.personal.calorietracker.ui.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.personal.calorietracker.data.local.entity.FoodItem
+import com.personal.calorietracker.data.local.entity.MealEntry
+import com.personal.calorietracker.data.local.entity.MealType
+import com.personal.calorietracker.data.local.entity.MealWithItems
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsState()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            DateSelector(
+                date = state.date,
+                onPrevious = { viewModel.selectDate(state.date.minusDays(1)) },
+                onNext = { viewModel.selectDate(state.date.plusDays(1)) },
+            )
+        }
+        item {
+            CalorieRingCard(eatenKcal = state.eatenKcal, targetKcal = state.targets.calorieTarget)
+        }
+        item {
+            MacroBarsCard(
+                proteinEaten = state.eatenProteinG, proteinTarget = state.targets.proteinTarget,
+                carbsEaten = state.eatenCarbsG, carbsTarget = state.targets.carbTarget,
+                fatEaten = state.eatenFatG, fatTarget = state.targets.fatTarget,
+            )
+        }
+        val grouped = state.meals.groupBy { it.meal.mealType }
+        for (mealType in MealType.entries) {
+            val mealsForType = grouped[mealType].orEmpty()
+            if (mealsForType.isNotEmpty()) {
+                item {
+                    Text(
+                        text = mealType.name.lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                items(mealsForType, key = { it.meal.id }) { mealWithItems ->
+                    SwipeToDeleteMealCard(
+                        mealWithItems = mealWithItems,
+                        onDelete = { viewModel.deleteMeal(mealWithItems.meal) },
+                    )
+                }
+            }
+        }
+        if (state.meals.isEmpty()) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text("No meals logged yet today.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateSelector(date: java.time.LocalDate, onPrevious: () -> Unit, onNext: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPrevious) {
+            Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous day")
+        }
+        Text(
+            text = date.format(DateTimeFormatter.ofPattern("EEE, MMM d")),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        IconButton(onClick = onNext) {
+            Icon(Icons.Filled.ChevronRight, contentDescription = "Next day")
+        }
+    }
+}
+
+@Composable
+private fun CalorieRingCard(eatenKcal: Int, targetKcal: Int) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val progress = if (targetKcal > 0) (eatenKcal.toFloat() / targetKcal).coerceIn(0f, 1f) else 0f
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.size(140.dp),
+                    strokeWidth = 12.dp,
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = "$eatenKcal", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(text = "of $targetKcal kcal", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            val remaining = targetKcal - eatenKcal
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (remaining >= 0) "$remaining kcal remaining" else "${-remaining} kcal over",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MacroBarsCard(
+    proteinEaten: Int, proteinTarget: Int,
+    carbsEaten: Int, carbsTarget: Int,
+    fatEaten: Int, fatTarget: Int,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MacroBarRow("Protein", proteinEaten, proteinTarget, MaterialTheme.colorScheme.primary)
+            MacroBarRow("Carbs", carbsEaten, carbsTarget, MaterialTheme.colorScheme.secondary)
+            MacroBarRow("Fat", fatEaten, fatTarget, MaterialTheme.colorScheme.tertiary)
+        }
+    }
+}
+
+@Composable
+private fun MacroBarRow(label: String, eaten: Int, target: Int, color: Color) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text("$eaten / $target g", style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        val progress = if (target > 0) (eaten.toFloat() / target).coerceIn(0f, 1f) else 0f
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = color,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteMealCard(mealWithItems: MealWithItems, onDelete: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else {
+                false
+            }
+        },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        },
+    ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            val totalKcal = mealWithItems.items.sumOf { it.kcal }.roundToInt()
+                            Text("$totalKcal kcal", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${mealWithItems.items.size} item${if (mealWithItems.items.size == 1) "" else "s"}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Icon(
+                            if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                        )
+                    }
+                    if (expanded) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        mealWithItems.items.forEach { item -> FoodItemRow(item) }
+                    }
+                }
+            }
+    }
+}
+
+@Composable
+private fun FoodItemRow(item: FoodItem) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text("${item.name} (${item.grams.roundToInt()}g)", style = MaterialTheme.typography.bodyMedium)
+        Text("${item.kcal.roundToInt()} kcal", style = MaterialTheme.typography.bodyMedium)
+    }
+}
