@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.personal.calorietracker.ui.activity.ActivityScreen
 import com.personal.calorietracker.ui.log.LogScreen
 import com.personal.calorietracker.ui.progress.ProgressScreen
+import com.personal.calorietracker.ui.review.ReviewScreen
 import com.personal.calorietracker.ui.settings.SettingsScreen
 import com.personal.calorietracker.ui.today.TodayScreen
 
@@ -55,10 +56,23 @@ fun AppNavHost() {
             modifier = Modifier.padding(padding),
         ) {
             composable(Routes.TODAY) { TodayScreen() }
-            composable(Routes.LOG) { LogScreen() }
+            composable(Routes.LOG) {
+                LogScreen(onNavigateToReview = { navController.navigate(Routes.REVIEW) })
+            }
             composable(Routes.PROGRESS) { ProgressScreen() }
             composable(Routes.ACTIVITY) { ActivityScreen() }
             composable(Routes.SETTINGS) { SettingsScreen() }
+            composable(Routes.REVIEW) {
+                ReviewScreen(
+                    onSaved = {
+                        navController.navigate(Routes.TODAY) {
+                            popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
     }
 }

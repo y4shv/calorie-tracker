@@ -1,0 +1,103 @@
+package com.personal.calorietracker.ai
+
+import com.personal.calorietracker.data.local.entity.SavedFood
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.math.roundToInt
+
+/**
+ * Every Gemini prompt and response schema lives here so they can be tweaked without
+ * touching the calling code. Schemas use the Gemini `responseSchema` dialect.
+ */
+object Prompts {
+
+    // ---------------------------------------------------------------- 5.1 text meal parsing
+
+    val TEXT_MEAL_SYSTEM_INSTRUCTION = """
+        You are a nutrition estimation assistant. Split the meal into individual ingredients.
+        Cooking fats (oil, ghee, butter) are separate items. 1 tbsp oil is about 13.5 g, 1 tsp is about 4.5 g.
+        Use standard food composition values: USDA, plus the Indian Food Composition Tables (IFCT 2017) for Indian dishes.
+        Assume cooked weights unless the user says raw.
+        If a quantity is missing, assume a typical portion, set assumed=true, and explain the assumption in assumptionNote.
+        If the user's saved foods are provided, use their values for matching foods.
+    """.trimIndent()
+
+    val TEXT_MEAL_SCHEMA: JsonElement = buildJsonObject {
+        put("type", "OBJECT")
+        put(
+            "properties",
+            buildJsonObject {
+                put(
+                    "items",
+                    buildJsonObject {
+                        put("type", "ARRAY")
+                        put(
+                            "items",
+                            buildJsonObject {
+                                put("type", "OBJECT")
+                                put(
+                                    "properties",
+                                    buildJsonObject {
+                                        put("name", stringSchema())
+                                        put("grams", numberSchema())
+                                        put("kcal", numberSchema())
+                                        put("proteinG", numberSchema())
+                                        put("carbsG", numberSchema())
+                                        put("fatG", numberSchema())
+                                        put("fiberG", numberSchema())
+                                        put("assumed", booleanSchema())
+                                        put("assumptionNote", stringSchema())
+                                    },
+                                )
+                                put(
+                                    "required",
+                                    buildJsonArray {
+                                        add("name"); add("grams"); add("kcal")
+                                        add("proteinG"); add("carbsG"); add("fatG"); add("fiberG")
+                                        add("assumed")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+                put("totalKcal", numberSchema())
+                put("confidence", enumSchema(listOf("high", "medium", "low")))
+                put("notes", stringSchema())
+            },
+        )
+        put("required", buildJsonArray { add("items"); add("totalKcal"); add("confidence") })
+    }
+
+    /** Builds the user-facing part of the text parse request, including any matching saved foods. */
+    fun buildTextMealPrompt(description: String, savedFoods: List<SavedFood>): String = buildString {
+        if (savedFoods.isNotEmpty()) {
+            appendLine("The user's saved foods (values per 100 g). Use these values for matching foods:")
+            savedFoods.forEach { food ->
+                appendLine(
+                    "- ${food.name}: ${food.kcalPer100g.roundToInt()} kcal, " +
+                        "protein ${food.proteinPer100g.oneDp()} g, carbs ${food.carbsPer100g.oneDp()} g, " +
+                        "fat ${food.fatPer100g.oneDp()} g, fiber ${food.fiberPer100g.oneDp()} g",
+                )
+            }
+            appendLine()
+        }
+        appendLine("Meal description:")
+        append(description.trim())
+    }
+
+    // ---------------------------------------------------------------- shared schema helpers
+
+    private fun stringSchema() = buildJsonObject { put("type", "STRING") }
+    private fun numberSchema() = buildJsonObject { put("type", "NUMBER") }
+    private fun booleanSchema() = buildJsonObject { put("type", "BOOLEAN") }
+    private fun enumSchema(values: List<String>) = buildJsonObject {
+        put("type", "STRING")
+        put("enum", buildJsonArray { values.forEach { add(it) } })
+    }
+
+    private fun Double.oneDp(): String = ((this * 10).roundToInt() / 10.0).toString()
+}

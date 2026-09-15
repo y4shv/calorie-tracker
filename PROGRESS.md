@@ -2,14 +2,14 @@
 
 ## Phase 0: Environment and project setup
 - [x] Detect OS and check tools (JDK 22 found, Android SDK at ~/Library/Android/sdk, platform 36 + build-tools 36.1.0 present, adb present in platform-tools but not on PATH)
-- [ ] Set up the repo (git init BLOCKED — see Needs user; .gitignore and local.properties done)
+- [x] Set up the repo (git init done after user accepted the Xcode license; .gitignore, local.properties)
 - [x] .gitignore created
 - [x] local.properties created (sdk.dir)
 - [x] CLAUDE.md created
 - [x] PROGRESS.md created
 - [x] Create the Android project per Section 2, with Gradle wrapper (Gradle 8.12, AGP 8.7.3, Kotlin 2.1.0). Empty app builds (`./gradlew assembleDebug --quiet` succeeded, APK at app/build/outputs/apk/debug/app-debug.apk).
 
-**Phase 0 build: PASSING. Commit: PENDING (git blocked, see Needs user). Will commit Phase 0-N in sequence once git is unblocked.**
+**Phase 0 build: PASSING. Committed together with Phase 1 (5acb188) — git was blocked at the Phase 0 boundary.**
 
 ## Phase 1: Skeleton, database, core screens
 - [x] Room database with all entities and DAOs (MealEntry, FoodItem, WeightEntry, SavedFood, AiReview)
@@ -19,18 +19,18 @@
 - [x] Log tab manual add form
 - [x] Settings: API key (masked, toggle visibility), model name, Test API key button (minimal GeminiClient.testConnection())
 - [x] Default targets until profile exists: 2000 kcal, 100g protein (DataStore defaults)
-- [x] Build, commit — build PASSING. Commit still PENDING (git blocked, see Needs user).
+- [x] Build, commit — build PASSING, committed as 5acb188.
 
 Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respectively.
 
 ## Phase 2: Text meal logging
-- [ ] GeminiClient (REST generateContent, text + text+images, JSON schema, 60s timeout, clear errors)
-- [ ] Log tab "Describe your meal"
-- [ ] SavedFood matching passed into prompt
-- [ ] Review screen (editable items, rescale, delete/add item, assumed highlight, totals, confidence, Save/Re-analyze, Save to My Foods)
-- [ ] Save creates MealEntry (TEXT) + FoodItems (isEstimated=true)
-- [ ] Unit tests for grams rescaling
-- [ ] Build, commit
+- [x] GeminiClient (REST generateContent, text + text+images, JSON schema + systemInstruction, 60s timeout, clear errors)
+- [x] Log tab "Describe your meal" (Describe/Manual tabs, meal type auto-selected from time of day, Analyze + loading state)
+- [x] SavedFood matching passed into prompt (TextMealAnalyzer.matchSavedFoods)
+- [x] Review screen (editable items, rescale, delete/add item, assumed highlight, totals, confidence, Save/Re-analyze, Save to My Foods)
+- [x] Save creates MealEntry (TEXT) + FoodItems (isEstimated=true)
+- [x] Unit tests for grams rescaling (10 tests in NutritionCalcTest, all passing)
+- [x] Build, commit
 
 **CHECKPOINT 1** — not reached yet.
 
@@ -81,7 +81,13 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 ---
 
 ## Decisions
-- (none yet)
+- Versions: Gradle 8.12 (already cached locally), AGP 8.7.3, Kotlin 2.1.0, compileSdk/targetSdk 36, minSdk 28.
+- `adb` is not on PATH; use `~/Library/Android/sdk/platform-tools/adb`.
+- API key uses EncryptedSharedPreferences (Keystore-backed master key) rather than DataStore, since DataStore is not encrypted at rest.
+- Renamed `BUILD_SPEC (1).md` to `BUILD_SPEC.md` to match the references in CLAUDE.md.
+- Phases 0 and 1 share one commit because git was unusable until the Xcode license was accepted.
+- A minimal `GeminiClient` landed in Phase 1 (the Settings "Test API key" button needs it); Phase 2 extends it rather than rewriting it.
+- Reminder settings keys are deferred to Phase 6 rather than stubbed in Phase 1.
 
 ## Needs user
-- **git init blocked**: Xcode license not accepted on this Mac. Run `sudo xcodebuild -license accept` in Terminal (needs password + reading license), then tell me to continue. All git operations (init, commits) are blocked until this is done. Proceeding with non-git setup in the meantime.
+- Nothing right now.

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 import javax.inject.Inject
 
 data class ManualAddUiState(
@@ -23,20 +22,10 @@ data class ManualAddUiState(
     val carbsG: String = "",
     val fatG: String = "",
     val fiberG: String = "",
-    val mealType: MealType = defaultMealTypeForNow(),
+    val mealType: MealType = mealTypeForNow(),
     val saved: Boolean = false,
     val error: String? = null,
 )
-
-private fun defaultMealTypeForNow(): MealType {
-    val hour = LocalTime.now().hour
-    return when {
-        hour < 11 -> MealType.BREAKFAST
-        hour < 16 -> MealType.LUNCH
-        hour < 21 -> MealType.DINNER
-        else -> MealType.SNACK
-    }
-}
 
 @HiltViewModel
 class LogViewModel @Inject constructor(

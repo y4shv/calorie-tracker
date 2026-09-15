@@ -22,4 +22,5 @@ object Routes {
     const val PROGRESS = "progress"
     const val ACTIVITY = "activity"
     const val SETTINGS = "settings"
+    const val REVIEW = "review"
 }

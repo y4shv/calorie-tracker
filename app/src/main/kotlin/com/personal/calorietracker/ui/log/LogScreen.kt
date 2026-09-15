@@ -4,24 +4,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,11 +38,101 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.personal.calorietracker.data.local.entity.MealType
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LogScreen(viewModel: LogViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsState()
+fun LogScreen(
+    onNavigateToReview: () -> Unit,
+    manualViewModel: LogViewModel = hiltViewModel(),
+    describeViewModel: DescribeMealViewModel = hiltViewModel(),
+) {
+    var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+        Column(modifier = Modifier.padding(padding)) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Describe") },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("Manual") },
+                )
+            }
+            when (selectedTab) {
+                0 -> DescribeMealTab(
+                    viewModel = describeViewModel,
+                    snackbarHostState = snackbarHostState,
+                    onNavigateToReview = onNavigateToReview,
+                )
+                else -> ManualAddTab(viewModel = manualViewModel, snackbarHostState = snackbarHostState)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DescribeMealTab(
+    viewModel: DescribeMealViewModel,
+    snackbarHostState: SnackbarHostState,
+    onNavigateToReview: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(state.readyForReview) {
+        if (state.readyForReview) {
+            viewModel.consumeReadyForReview()
+            onNavigateToReview()
+        }
+    }
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeError()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Describe your meal", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Include quantities where you can, e.g. \"200g rice, 150g dal with 1 tbsp oil, 2 rotis\".",
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        OutlinedTextField(
+            value = state.description,
+            onValueChange = viewModel::onDescriptionChange,
+            label = { Text("What did you eat?") },
+            minLines = 4,
+            modifier = Modifier.fillMaxWidth().height(140.dp),
+        )
+
+        MealTypeDropdown(selected = state.mealType, onSelected = viewModel::onMealTypeChange)
+
+        Button(
+            onClick = viewModel::analyze,
+            enabled = !state.isAnalyzing,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (state.isAnalyzing) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Text("Analyze")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManualAddTab(viewModel: LogViewModel, snackbarHostState: SnackbarHostState) {
+    val state by viewModel.uiState.collectAsState()
 
     LaunchedEffect(state.saved) {
         if (state.saved) {
@@ -50,79 +147,50 @@ fun LogScreen(viewModel: LogViewModel = hiltViewModel()) {
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Add a meal manually", style = MaterialTheme.typography.titleLarge)
+    Column(
+        modifier = Modifier
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(
+            value = state.name,
+            onValueChange = viewModel::onNameChange,
+            label = { Text("Name") },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = viewModel::onNameChange,
-                label = { Text("Name") },
-                modifier = Modifier.fillMaxWidth(),
-            )
+        MealTypeDropdown(selected = state.mealType, onSelected = viewModel::onMealTypeChange)
 
-            MealTypeDropdown(selected = state.mealType, onSelected = viewModel::onMealTypeChange)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(state.grams, viewModel::onGramsChange, "Grams", Modifier.weight(1f))
+            NumberField(state.kcal, viewModel::onKcalChange, "kcal", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(state.proteinG, viewModel::onProteinChange, "Protein g", Modifier.weight(1f))
+            NumberField(state.carbsG, viewModel::onCarbsChange, "Carbs g", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(state.fatG, viewModel::onFatChange, "Fat g", Modifier.weight(1f))
+            NumberField(state.fiberG, viewModel::onFiberChange, "Fiber g", Modifier.weight(1f))
+        }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.grams,
-                    onValueChange = viewModel::onGramsChange,
-                    label = { Text("Grams") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = state.kcal,
-                    onValueChange = viewModel::onKcalChange,
-                    label = { Text("kcal") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.proteinG,
-                    onValueChange = viewModel::onProteinChange,
-                    label = { Text("Protein g") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = state.carbsG,
-                    onValueChange = viewModel::onCarbsChange,
-                    label = { Text("Carbs g") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.fatG,
-                    onValueChange = viewModel::onFatChange,
-                    label = { Text("Fat g") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = state.fiberG,
-                    onValueChange = viewModel::onFiberChange,
-                    label = { Text("Fiber g") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
-                Text("Save")
-            }
+        Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
+            Text("Save")
         }
     }
+}
+
+@Composable
+private fun NumberField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
