@@ -23,4 +23,5 @@ object Routes {
     const val ACTIVITY = "activity"
     const val SETTINGS = "settings"
     const val REVIEW = "review"
+    const val HEALTH_DEBUG = "health_debug"
 }

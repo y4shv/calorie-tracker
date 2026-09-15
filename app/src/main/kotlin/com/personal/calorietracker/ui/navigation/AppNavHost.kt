@@ -18,6 +18,7 @@ import com.personal.calorietracker.ui.activity.ActivityScreen
 import com.personal.calorietracker.ui.log.LogScreen
 import com.personal.calorietracker.ui.progress.ProgressScreen
 import com.personal.calorietracker.ui.review.ReviewScreen
+import com.personal.calorietracker.ui.settings.HealthDebugScreen
 import com.personal.calorietracker.ui.settings.SettingsScreen
 import com.personal.calorietracker.ui.today.TodayScreen
 
@@ -61,7 +62,12 @@ fun AppNavHost() {
             }
             composable(Routes.PROGRESS) { ProgressScreen() }
             composable(Routes.ACTIVITY) { ActivityScreen() }
-            composable(Routes.SETTINGS) { SettingsScreen() }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(onOpenHealthDebug = { navController.navigate(Routes.HEALTH_DEBUG) })
+            }
+            composable(Routes.HEALTH_DEBUG) {
+                HealthDebugScreen(onBack = { navController.popBackStack() })
+            }
             composable(Routes.REVIEW) {
                 ReviewScreen(
                     onSaved = {

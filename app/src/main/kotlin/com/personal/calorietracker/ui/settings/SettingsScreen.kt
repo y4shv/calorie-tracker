@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -34,7 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenHealthDebug: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsState()
     var keyVisible by remember { mutableStateOf(false) }
 
@@ -121,6 +125,10 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 checked = state.writeNutritionToHealthConnect,
                 onCheckedChange = viewModel::onWriteNutritionToggle,
             )
+        }
+
+        OutlinedButton(onClick = onOpenHealthDebug, modifier = Modifier.fillMaxWidth()) {
+            Text("Health Connect debug")
         }
     }
 }

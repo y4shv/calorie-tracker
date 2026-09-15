@@ -74,7 +74,20 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
             )
         }
         item {
-            CalorieRingCard(eatenKcal = state.eatenKcal, targetKcal = state.targets.calorieTarget)
+            CalorieRingCard(
+                eatenKcal = state.eatenKcal,
+                targetKcal = state.targets.calorieTarget,
+                remainingKcal = state.remainingKcal,
+            )
+        }
+        if (state.activeKcal > 0) {
+            item {
+                ExerciseRow(
+                    activeKcal = state.activeKcal,
+                    addedBackKcal = state.addedBackKcal,
+                    percent = state.exerciseAddBackPercent,
+                )
+            }
         }
         item {
             MacroBarsCard(
@@ -133,7 +146,7 @@ private fun DateSelector(date: java.time.LocalDate, onPrevious: () -> Unit, onNe
 }
 
 @Composable
-private fun CalorieRingCard(eatenKcal: Int, targetKcal: Int) {
+private fun CalorieRingCard(eatenKcal: Int, targetKcal: Int, remainingKcal: Int) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -151,12 +164,28 @@ private fun CalorieRingCard(eatenKcal: Int, targetKcal: Int) {
                     Text(text = "of $targetKcal kcal", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            val remaining = targetKcal - eatenKcal
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (remaining >= 0) "$remaining kcal remaining" else "${-remaining} kcal over",
+                text = if (remainingKcal >= 0) "$remainingKcal kcal remaining" else "${-remainingKcal} kcal over",
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseRow(activeKcal: Int, addedBackKcal: Int, percent: Int) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text("Exercise", style = MaterialTheme.typography.bodyLarge)
+                Text("$activeKcal kcal burned", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("+$addedBackKcal kcal ($percent%)", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

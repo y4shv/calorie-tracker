@@ -43,14 +43,16 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 - [x] Build, commit
 
 ## Phase 4: Health Connect (Samsung Health)
-- [ ] Manifest permissions, rationale activity, activity-alias, queries
-- [ ] HealthRepository (SDK status, permissions, aggregate APIs, exercise sessions, weight import)
-- [ ] Activity tab
-- [ ] Today screen exercise row + remaining budget calc
-- [ ] Settings toggle + debug screen
-- [ ] Build, commit
+- [x] Manifest permissions (read steps/active+total calories/exercise/distance/weight, write nutrition), rationale activity, Android 14+ activity-alias, `<queries>` for com.google.android.apps.healthdata
+- [x] HealthRepository (SDK status, permissions, AGGREGATE APIs for steps/calories, exercise sessions, weight import skipping existing dates, NutritionRecord write)
+- [x] Activity tab (steps + goal, active/total kcal, workouts, 7-day bar chart, pull-to-refresh, last updated, Samsung sync note, per-state setup cards)
+- [x] Today screen exercise row + remaining budget = target - eaten + (active kcal x exerciseAddBackPercent)
+- [x] Settings toggle (writes meals as NutritionRecords) + Health Connect debug screen (SDK status, granted permissions, raw vs aggregated steps with data origin package)
+- [x] Build, commit
 
-**CHECKPOINT 2** — not reached yet.
+**CHECKPOINT 2** — reached. Not tested yet: user is testing everything at the end of the build, so phases continue.
+
+**NEXT UP: Phase 5 (goals, weight, AI review).** Nothing is half-finished — Phases 0-4 are complete, building, and committed.
 
 ## Phase 5: Goals, weight, AI review
 - [ ] Profile/onboarding screen
@@ -88,6 +90,9 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 - Phases 0 and 1 share one commit because git was unusable until the Xcode license was accepted.
 - A minimal `GeminiClient` landed in Phase 1 (the Settings "Test API key" button needs it); Phase 2 extends it rather than rewriting it.
 - Reminder settings keys are deferred to Phase 6 rather than stubbed in Phase 1.
+- Health Connect 1.1.0-alpha12 removed the plain `Metadata()` constructor; writes use `Metadata.manualEntry()`.
+- `MealRepository` takes `Provider<HealthRepository>` to avoid a construction cycle while still writing nutrition on save.
+- Steps use the AGGREGATE API (never summing raw records), because Samsung Health writes daily totals.
 
 ## Needs user
 - Nothing right now.
