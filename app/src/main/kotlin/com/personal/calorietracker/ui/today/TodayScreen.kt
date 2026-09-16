@@ -24,16 +24,24 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,9 +68,30 @@ import kotlin.math.roundToInt
 @Composable
 fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var copyTargetMealId by remember { mutableStateOf<Long?>(null) }
 
+    LaunchedEffect(message) {
+        message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeMessage()
+        }
+    }
+
+    copyTargetMealId?.let { mealId ->
+        CopyToDateDialog(
+            onDismiss = { copyTargetMealId = null },
+            onConfirm = { date ->
+                viewModel.copyMealToDate(mealId, date)
+                copyTargetMealId = null
+            },
+        )
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -111,6 +140,8 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
                     SwipeToDeleteMealCard(
                         mealWithItems = mealWithItems,
                         onDelete = { viewModel.deleteMeal(mealWithItems.meal) },
+                        onRepeat = { viewModel.repeatMeal(mealWithItems.meal.id) },
+                        onCopyToDate = { copyTargetMealId = mealWithItems.meal.id },
                     )
                 }
             }
@@ -122,6 +153,38 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CopyToDateDialog(onDismiss: () -> Unit, onConfirm: (java.time.LocalDate) -> Unit) {
+    val datePickerState = rememberDatePickerState()
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = datePickerState.selectedDateMillis
+                    if (millis != null) {
+                        onConfirm(
+                            java.time.Instant.ofEpochMilli(millis)
+                                .atZone(java.time.ZoneOffset.UTC)
+                                .toLocalDate(),
+                        )
+                    } else {
+                        onDismiss()
+                    }
+                },
+            ) {
+                Text("Copy")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        DatePicker(state = datePickerState)
     }
 }
 
@@ -224,7 +287,12 @@ private fun MacroBarRow(label: String, eaten: Int, target: Int, color: Color) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeToDeleteMealCard(mealWithItems: MealWithItems, onDelete: () -> Unit) {
+private fun SwipeToDeleteMealCard(
+    mealWithItems: MealWithItems,
+    onDelete: () -> Unit,
+    onRepeat: () -> Unit,
+    onCopyToDate: () -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -287,6 +355,11 @@ private fun SwipeToDeleteMealCard(mealWithItems: MealWithItems, onDelete: () -> 
                     if (expanded) {
                         Spacer(modifier = Modifier.height(8.dp))
                         mealWithItems.items.forEach { item -> FoodItemRow(item) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = onRepeat) { Text("Repeat meal") }
+                            TextButton(onClick = onCopyToDate) { Text("Copy to date") }
+                        }
                     }
                 }
             }

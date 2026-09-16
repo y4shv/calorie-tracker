@@ -4,33 +4,41 @@ import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Stores the Gemini API key encrypted at rest via an Android Keystore-backed master key. */
 @Singleton
 class SecureKeyStore @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
 ) {
-    private val masterKey = MasterKey.Builder(context)
-        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-        .build()
+    // Built lazily: creating this does Keystore work and a disk read, so it must not run
+    // eagerly on whatever thread first injects this class.
+    private val prefs by lazy {
+        val masterKey = MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
 
-    private val prefs = EncryptedSharedPreferences.create(
-        context,
-        "secure_prefs",
-        masterKey,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-    )
+        EncryptedSharedPreferences.create(
+            context,
+            "secure_prefs",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    }
 
-    fun getApiKey(): String? = prefs.getString(KEY_API_KEY, null)
+    suspend fun getApiKey(): String? = withContext(Dispatchers.IO) {
+        prefs.getString(KEY_API_KEY, null)
+    }
 
-    fun setApiKey(apiKey: String) {
+    suspend fun setApiKey(apiKey: String) = withContext(Dispatchers.IO) {
         prefs.edit().putString(KEY_API_KEY, apiKey).apply()
     }
 
-    fun clearApiKey() {
+    suspend fun clearApiKey() = withContext(Dispatchers.IO) {
         prefs.edit().remove(KEY_API_KEY).apply()
     }
 

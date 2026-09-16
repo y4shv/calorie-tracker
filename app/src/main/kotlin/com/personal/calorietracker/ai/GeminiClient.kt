@@ -9,6 +9,7 @@ import com.personal.calorietracker.data.remote.model.InlineData
 import com.personal.calorietracker.data.repository.SettingsRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
@@ -69,7 +70,9 @@ class GeminiClient @Inject constructor(
 
         val response = try {
             httpClient.post {
-                url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey")
+                // The key goes in a header, not the query string, so it stays out of any URL logging.
+                url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                header("x-goog-api-key", apiKey)
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }

@@ -2,9 +2,9 @@
 
 ## RESUME HERE
 
-**Phases 0-6 are complete, building, and committed. Next: Phase 7 (polish and release APK).**
+**All 7 phases are complete, building, and committed. The build is done; the app has NOT been run on a device yet.**
 
-Nothing is half-finished. `git status` is clean. Start Phase 7 from BUILD_SPEC.md.
+Nothing is half-finished. `git status` is clean. Next work is whatever the user finds while testing.
 
 Standing instructions from the user (do not ask again):
 - The user tests everything at the END. Do NOT stop and wait at 🛑 checkpoints —
@@ -90,15 +90,20 @@ Tests now: 41 passing (NutritionCalc 10, TargetCalculator 15, WeightStats 11, We
 Tests now: 46 passing (added ReminderScheduler 5).
 
 ## Phase 7: Polish and release APK
-- [ ] Export/import JSON, export CSV
-- [ ] Repeat meal / Copy to date
-- [ ] My Foods library
-- [ ] Empty states, loading, error snackbars
-- [ ] Release signing (keystore.properties) or debug APK fallback
-- [ ] Final self-review (API key leaks, permission crashes, main-thread work, unhandled Gemini errors)
-- [ ] assembleRelease/assembleDebug, commit
+- [x] Export/import JSON and export meals as CSV via the system file picker (Settings -> Backup)
+- [x] Repeat meal / Copy to date on the Today meal cards (expand a card to see both)
+- [x] My Foods library as a 4th Log tab: search, quick-add by grams only, delete
+- [x] Empty states, loading indicators and error snackbars; analysis failures now offer a Retry action
+- [x] Release signing reads keystore.properties (gitignored). No keystore exists yet, so this ships a DEBUG APK.
+- [x] Final self-review — two real issues found and fixed:
+  - API key leak: Ktor logging was at INFO, which logs the request URL, and the key was a URL query param. Logging is now NONE and the key moved to the `x-goog-api-key` header.
+  - Main-thread I/O: SecureKeyStore built EncryptedSharedPreferences eagerly (Keystore + disk) and SettingsViewModel read the key synchronously on the main thread. Now lazy, with suspend accessors on Dispatchers.IO.
+  - Checked and clear: Health Connect calls degrade to defaults when permissions are missing, notifications no-op without POST_NOTIFICATIONS, Room/Ktor/backup/photo work is all off the main thread, and every Gemini call site catches and surfaces its errors.
+- [x] assembleDebug, commit
 
-**FINAL CHECKPOINT** — not reached yet.
+**FINAL CHECKPOINT** — reached 2026-09-16. Clean build passing, 46 tests passing, debug APK at app/build/outputs/apk/debug/app-debug.apk.
+
+NOT YET VERIFIED ON A DEVICE: no phone has ever been connected during this build, so nothing has been exercised at runtime. The user is testing everything now.
 
 ---
 

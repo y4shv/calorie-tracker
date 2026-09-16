@@ -16,13 +16,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +46,20 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var keyVisible by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(state.backupMessage) {
+        state.backupMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeBackupMessage()
+        }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(padding)
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -144,5 +158,14 @@ fun SettingsScreen(
             reminders = state.reminders,
             onReminderChange = viewModel::onReminderChange,
         )
+
+        HorizontalDivider()
+
+        BackupSection(
+            onExportJson = viewModel::exportJson,
+            onImportJson = viewModel::importJson,
+            onExportCsv = viewModel::exportCsv,
+        )
+    }
     }
 }

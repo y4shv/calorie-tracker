@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -56,6 +57,20 @@ class MealRepository @Inject constructor(
     }
 
     suspend fun deleteMeal(meal: MealEntry) = mealDao.deleteMeal(meal)
+
+    /** Copies a meal and its items to [date], keeping the original's time of day. */
+    suspend fun copyMealToDate(mealEntryId: Long, date: LocalDate): Long? {
+        val original = mealDao.getMealWithItems(mealEntryId) ?: return null
+        val originalTime = Instant.ofEpochMilli(original.meal.timestamp)
+            .atZone(ZoneId.systemDefault())
+            .toLocalTime()
+        val timestamp = date.atTime(originalTime).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+        return saveMeal(
+            original.meal.copy(id = 0, timestamp = timestamp),
+            original.items.map { it.copy(id = 0, mealEntryId = 0) },
+        )
+    }
 
     suspend fun addItem(item: FoodItem): Long = foodItemDao.insertItem(item)
 

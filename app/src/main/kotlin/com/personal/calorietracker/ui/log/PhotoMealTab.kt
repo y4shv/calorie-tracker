@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,9 +81,10 @@ fun PhotoMealTab(
         }
     }
     LaunchedEffect(state.error) {
-        state.error?.let {
-            snackbarHostState.showSnackbar(it)
+        state.error?.let { error ->
+            val action = snackbarHostState.showSnackbar(error, actionLabel = "Retry")
             viewModel.consumeError()
+            if (action == SnackbarResult.ActionPerformed) viewModel.analyze()
         }
     }
 

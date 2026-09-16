@@ -12,11 +12,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -45,6 +47,9 @@ class TodayViewModel @Inject constructor(
 
     private val selectedDate = MutableStateFlow(LocalDate.now())
     private val activeKcal = MutableStateFlow(0)
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
 
     val uiState: StateFlow<TodayUiState> = combine(
         selectedDate.flatMapLatest { date -> mealRepository.observeMealsForDay(date) },
@@ -78,6 +83,21 @@ class TodayViewModel @Inject constructor(
 
     fun deleteMeal(meal: MealEntry) {
         viewModelScope.launch { mealRepository.deleteMeal(meal) }
+    }
+
+    fun repeatMeal(mealEntryId: Long) {
+        copyMealToDate(mealEntryId, LocalDate.now())
+    }
+
+    fun copyMealToDate(mealEntryId: Long, date: LocalDate) {
+        viewModelScope.launch {
+            mealRepository.copyMealToDate(mealEntryId, date)
+            _message.value = "Copied to ${date.format(DateTimeFormatter.ofPattern("d MMM"))}"
+        }
+    }
+
+    fun consumeMessage() {
+        _message.value = null
     }
 
     private fun refreshActivity(date: LocalDate) {

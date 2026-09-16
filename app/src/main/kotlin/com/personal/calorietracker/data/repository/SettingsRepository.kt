@@ -31,7 +31,7 @@ class SettingsRepository @Inject constructor(
         dataStore.updateWriteNutritionToHealthConnect(enabled)
     suspend fun updateStepGoal(goal: Int) = dataStore.updateStepGoal(goal)
 
-    fun getApiKey(): String? = secureKeyStore.getApiKey()
-    fun setApiKey(apiKey: String) = secureKeyStore.setApiKey(apiKey)
-    fun clearApiKey() = secureKeyStore.clearApiKey()
+    suspend fun getApiKey(): String? = secureKeyStore.getApiKey()
+    suspend fun setApiKey(apiKey: String) = secureKeyStore.setApiKey(apiKey)
+    suspend fun clearApiKey() = secureKeyStore.clearApiKey()
 }

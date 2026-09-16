@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ fun LogScreen(
     manualViewModel: LogViewModel = hiltViewModel(),
     describeViewModel: DescribeMealViewModel = hiltViewModel(),
     photoViewModel: PhotoMealViewModel = hiltViewModel(),
+    myFoodsViewModel: MyFoodsViewModel = hiltViewModel(),
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -66,6 +68,11 @@ fun LogScreen(
                     onClick = { selectedTab = 2 },
                     text = { Text("Manual") },
                 )
+                Tab(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    text = { Text("My Foods") },
+                )
             }
             when (selectedTab) {
                 0 -> DescribeMealTab(
@@ -78,7 +85,8 @@ fun LogScreen(
                     snackbarHostState = snackbarHostState,
                     onNavigateToReview = onNavigateToReview,
                 )
-                else -> ManualAddTab(viewModel = manualViewModel, snackbarHostState = snackbarHostState)
+                2 -> ManualAddTab(viewModel = manualViewModel, snackbarHostState = snackbarHostState)
+                else -> MyFoodsTab(viewModel = myFoodsViewModel, snackbarHostState = snackbarHostState)
             }
         }
     }
@@ -99,9 +107,10 @@ private fun DescribeMealTab(
         }
     }
     LaunchedEffect(state.error) {
-        state.error?.let {
-            snackbarHostState.showSnackbar(it)
+        state.error?.let { error ->
+            val action = snackbarHostState.showSnackbar(error, actionLabel = "Retry")
             viewModel.consumeError()
+            if (action == SnackbarResult.ActionPerformed) viewModel.analyze()
         }
     }
 

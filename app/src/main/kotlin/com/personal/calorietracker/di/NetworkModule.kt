@@ -34,6 +34,7 @@ object NetworkModule {
             connectTimeoutMillis = 60_000
             socketTimeoutMillis = 60_000
         }
-        install(Logging) { level = LogLevel.INFO }
+        // Request logging is off: the Gemini call would otherwise put the API key in logcat.
+        install(Logging) { level = LogLevel.NONE }
     }
 }
