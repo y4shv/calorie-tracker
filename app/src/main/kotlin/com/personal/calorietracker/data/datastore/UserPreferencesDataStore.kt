@@ -40,6 +40,31 @@ class UserPreferencesDataStore @Inject constructor(
         val EXERCISE_ADD_BACK_PERCENT = intPreferencesKey("exercise_add_back_percent")
         val WRITE_NUTRITION_TO_HC = booleanPreferencesKey("write_nutrition_to_health_connect")
         val STEP_GOAL = intPreferencesKey("step_goal")
+
+        fun reminderEnabled(type: ReminderType) = booleanPreferencesKey("reminder_${type.name}_enabled")
+        fun reminderHour(type: ReminderType) = intPreferencesKey("reminder_${type.name}_hour")
+        fun reminderMinute(type: ReminderType) = intPreferencesKey("reminder_${type.name}_minute")
+    }
+
+    val reminderSettings: Flow<ReminderSettings> = context.dataStore.data.map { prefs ->
+        ReminderSettings(
+            reminders = ReminderType.entries.map { type ->
+                Reminder(
+                    type = type,
+                    enabled = prefs[Keys.reminderEnabled(type)] ?: false,
+                    hour = prefs[Keys.reminderHour(type)] ?: type.defaultHour,
+                    minute = prefs[Keys.reminderMinute(type)] ?: type.defaultMinute,
+                )
+            },
+        )
+    }
+
+    suspend fun updateReminder(reminder: Reminder) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.reminderEnabled(reminder.type)] = reminder.enabled
+            prefs[Keys.reminderHour(reminder.type)] = reminder.hour
+            prefs[Keys.reminderMinute(reminder.type)] = reminder.minute
+        }
     }
 
     val profile: Flow<UserProfile> = context.dataStore.data.map { prefs ->

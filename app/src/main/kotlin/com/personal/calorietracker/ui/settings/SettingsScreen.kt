@@ -137,5 +137,12 @@ fun SettingsScreen(
         OutlinedButton(onClick = onOpenHealthDebug, modifier = Modifier.fillMaxWidth()) {
             Text("Health Connect debug")
         }
+
+        HorizontalDivider()
+
+        RemindersSection(
+            reminders = state.reminders,
+            onReminderChange = viewModel::onReminderChange,
+        )
     }
 }

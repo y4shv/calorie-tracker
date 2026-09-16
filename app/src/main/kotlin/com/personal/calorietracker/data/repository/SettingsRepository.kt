@@ -1,6 +1,8 @@
 package com.personal.calorietracker.data.repository
 
 import com.personal.calorietracker.data.datastore.AppSettings
+import com.personal.calorietracker.data.datastore.Reminder
+import com.personal.calorietracker.data.datastore.ReminderSettings
 import com.personal.calorietracker.data.datastore.SecureKeyStore
 import com.personal.calorietracker.data.datastore.Targets
 import com.personal.calorietracker.data.datastore.UserPreferencesDataStore
@@ -17,6 +19,9 @@ class SettingsRepository @Inject constructor(
     val profile: Flow<UserProfile> = dataStore.profile
     val targets: Flow<Targets> = dataStore.targets
     val settings: Flow<AppSettings> = dataStore.settings
+    val reminderSettings: Flow<ReminderSettings> = dataStore.reminderSettings
+
+    suspend fun updateReminder(reminder: Reminder) = dataStore.updateReminder(reminder)
 
     suspend fun updateProfile(profile: UserProfile) = dataStore.updateProfile(profile)
     suspend fun updateTargets(targets: Targets) = dataStore.updateTargets(targets)

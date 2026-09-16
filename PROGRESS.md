@@ -2,9 +2,9 @@
 
 ## RESUME HERE
 
-**Phases 0-5 are complete, building, and committed. Next: Phase 6 (reminders).**
+**Phases 0-6 are complete, building, and committed. Next: Phase 7 (polish and release APK).**
 
-Nothing is half-finished. `git status` is clean. Start Phase 6 from BUILD_SPEC.md.
+Nothing is half-finished. `git status` is clean. Start Phase 7 from BUILD_SPEC.md.
 
 Standing instructions from the user (do not ask again):
 - The user tests everything at the END. Do NOT stop and wait at 🛑 checkpoints —
@@ -80,12 +80,14 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 Tests now: 41 passing (NutritionCalc 10, TargetCalculator 15, WeightStats 11, WeeklyReviewSchedule 5).
 
 ## Phase 6: Reminders
-- [ ] POST_NOTIFICATIONS request
-- [ ] Settings -> Reminders (breakfast/lunch/dinner, weigh-in, evening summary, protein nudge)
-- [ ] WorkManager scheduling + reboot reschedule
-- [ ] Notification deep links
-- [ ] Battery optimization settings row
-- [ ] Build, commit
+- [x] POST_NOTIFICATIONS requested on Android 13+ when a reminder is switched on
+- [x] Settings -> Reminders (breakfast/lunch/dinner skip when already logged, weigh-in skips when already weighed, evening summary with kcal + protein to go, protein nudge only under 50% of target), each with its own toggle and time picker
+- [x] WorkManager daily scheduling (ExistingPeriodicWorkPolicy.UPDATE so time changes take effect) + BootReceiver reschedules after reboot
+- [x] Notification taps deep-link to the relevant screen (Log / Progress / Today)
+- [x] Battery optimization settings row with the Samsung note
+- [x] Build, commit
+
+Tests now: 46 passing (added ReminderScheduler 5).
 
 ## Phase 7: Polish and release APK
 - [ ] Export/import JSON, export CSV

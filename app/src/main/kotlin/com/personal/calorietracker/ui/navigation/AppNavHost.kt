@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +34,11 @@ import com.personal.calorietracker.ui.settings.SettingsScreen
 import com.personal.calorietracker.ui.today.TodayScreen
 
 @Composable
-fun AppNavHost(gateViewModel: AppGateViewModel = hiltViewModel()) {
+fun AppNavHost(
+    deepLinkRoute: String? = null,
+    onDeepLinkHandled: () -> Unit = {},
+    gateViewModel: AppGateViewModel = hiltViewModel(),
+) {
     val profileIsSet by gateViewModel.profileIsSet.collectAsState()
     var onboardingDone by rememberSaveable { mutableStateOf(false) }
 
@@ -45,16 +50,23 @@ fun AppNavHost(gateViewModel: AppGateViewModel = hiltViewModel()) {
         false -> if (!onboardingDone) {
             ProfileScreen(isOnboarding = true, onDone = { onboardingDone = true })
         } else {
-            MainScaffold()
+            MainScaffold(deepLinkRoute, onDeepLinkHandled)
         }
 
-        else -> MainScaffold()
+        else -> MainScaffold(deepLinkRoute, onDeepLinkHandled)
     }
 }
 
 @Composable
-private fun MainScaffold() {
+private fun MainScaffold(deepLinkRoute: String?, onDeepLinkHandled: () -> Unit) {
     val navController = rememberNavController()
+
+    LaunchedEffect(deepLinkRoute) {
+        if (deepLinkRoute != null) {
+            navController.navigate(deepLinkRoute) { launchSingleTop = true }
+            onDeepLinkHandled()
+        }
+    }
 
     Scaffold(
         bottomBar = {

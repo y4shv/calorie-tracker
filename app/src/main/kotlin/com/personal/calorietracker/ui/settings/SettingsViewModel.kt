@@ -3,7 +3,9 @@ package com.personal.calorietracker.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.personal.calorietracker.ai.GeminiClient
+import com.personal.calorietracker.data.datastore.Reminder
 import com.personal.calorietracker.data.repository.SettingsRepository
+import com.personal.calorietracker.work.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,12 +22,14 @@ data class SettingsUiState(
     val testMessage: String? = null,
     val exerciseAddBackPercent: Int = 50,
     val writeNutritionToHealthConnect: Boolean = false,
+    val reminders: List<Reminder> = emptyList(),
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val geminiClient: GeminiClient,
+    private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -42,6 +46,18 @@ class SettingsViewModel @Inject constructor(
                     writeNutritionToHealthConnect = settings.writeNutritionToHealthConnect,
                 )
             }
+        }
+        viewModelScope.launch {
+            settingsRepository.reminderSettings.collect { reminderSettings ->
+                _uiState.value = _uiState.value.copy(reminders = reminderSettings.reminders)
+            }
+        }
+    }
+
+    fun onReminderChange(reminder: Reminder) {
+        viewModelScope.launch {
+            settingsRepository.updateReminder(reminder)
+            reminderScheduler.schedule(reminder)
         }
     }
 
