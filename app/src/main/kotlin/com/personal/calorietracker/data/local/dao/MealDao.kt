@@ -26,6 +26,10 @@ interface MealDao {
     fun observeMealsForRange(startMillis: Long, endMillis: Long): Flow<List<MealWithItems>>
 
     @Transaction
+    @Query("SELECT * FROM meal_entries WHERE timestamp >= :startMillis AND timestamp < :endMillis ORDER BY timestamp ASC")
+    suspend fun getMealsForRange(startMillis: Long, endMillis: Long): List<MealWithItems>
+
+    @Transaction
     @Query("SELECT * FROM meal_entries WHERE id = :id")
     suspend fun getMealWithItems(id: Long): MealWithItems?
 

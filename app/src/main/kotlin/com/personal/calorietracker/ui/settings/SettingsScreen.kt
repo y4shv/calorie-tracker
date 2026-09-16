@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun SettingsScreen(
     onOpenHealthDebug: () -> Unit,
+    onOpenProfile: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -49,6 +50,12 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        OutlinedButton(onClick = onOpenProfile, modifier = Modifier.fillMaxWidth()) {
+            Text("Profile and targets")
+        }
+
+        HorizontalDivider()
+
         Text("Gemini", style = MaterialTheme.typography.titleLarge)
 
         OutlinedTextField(

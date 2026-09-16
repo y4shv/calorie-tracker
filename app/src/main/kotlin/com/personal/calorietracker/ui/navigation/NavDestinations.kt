@@ -24,4 +24,5 @@ object Routes {
     const val SETTINGS = "settings"
     const val REVIEW = "review"
     const val HEALTH_DEBUG = "health_debug"
+    const val PROFILE = "profile"
 }

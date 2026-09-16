@@ -208,6 +208,69 @@ object Prompts {
             }
         }
 
+    // ---------------------------------------------------------------- 5.4 weekly review
+
+    fun weeklyReviewSystemInstruction(calorieFloor: Int): String = """
+        You are a nutrition coach reviewing the user's last one to two weeks of logged data.
+        Give at most 4 suggestions. Each must be specific and practical, and reference the user's
+        actual foods where possible rather than generic advice.
+        Set adjustTargets only if the data genuinely supports changing the targets, otherwise omit it.
+        Never suggest a calorie target below $calorieFloor kcal, which is this user's floor of BMR or
+        1200 kcal, whichever is higher.
+        Be direct and concrete. Do not pad the summary with encouragement that says nothing.
+    """.trimIndent()
+
+    val WEEKLY_REVIEW_SCHEMA: JsonElement = buildJsonObject {
+        put("type", "OBJECT")
+        put(
+            "properties",
+            buildJsonObject {
+                put("summary", stringSchema())
+                put("wins", buildJsonObject { put("type", "ARRAY"); put("items", stringSchema()) })
+                put("issues", buildJsonObject { put("type", "ARRAY"); put("items", stringSchema()) })
+                put(
+                    "suggestions",
+                    buildJsonObject {
+                        put("type", "ARRAY")
+                        put(
+                            "items",
+                            buildJsonObject {
+                                put("type", "OBJECT")
+                                put(
+                                    "properties",
+                                    buildJsonObject {
+                                        put("title", stringSchema())
+                                        put("detail", stringSchema())
+                                    },
+                                )
+                                put("required", buildJsonArray { add("title"); add("detail") })
+                            },
+                        )
+                    },
+                )
+                put(
+                    "adjustTargets",
+                    buildJsonObject {
+                        put("type", "OBJECT")
+                        put("nullable", true)
+                        put(
+                            "properties",
+                            buildJsonObject {
+                                put("calorieTarget", numberSchema())
+                                put("proteinTarget", numberSchema())
+                                put("reason", stringSchema())
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        put("required", buildJsonArray { add("summary"); add("wins"); add("issues"); add("suggestions") })
+    }
+
+    fun buildWeeklyReviewPrompt(compactJson: String): String =
+        "Here is the user's recent data as JSON:\n$compactJson"
+
     // ---------------------------------------------------------------- shared schema helpers
 
     private fun SavedFood.asPromptLine(): String =

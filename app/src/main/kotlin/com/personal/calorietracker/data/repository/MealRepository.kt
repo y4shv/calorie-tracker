@@ -27,6 +27,9 @@ class MealRepository @Inject constructor(
 
     fun observeMeal(mealEntryId: Long): Flow<MealWithItems?> = mealDao.observeMealWithItems(mealEntryId)
 
+    suspend fun getMealsForDay(date: LocalDate): List<MealWithItems> =
+        mealDao.getMealsForRange(DateUtils.startOfDayMillis(date), DateUtils.endOfDayMillis(date))
+
     suspend fun saveMeal(meal: MealEntry, items: List<FoodItem>): Long {
         val mealId = mealDao.insertMeal(meal)
         if (items.isNotEmpty()) {

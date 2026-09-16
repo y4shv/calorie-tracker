@@ -2,9 +2,9 @@
 
 ## RESUME HERE
 
-**Phases 0-4 are complete, building, and committed. Next: Phase 5 (goals, weight, AI review).**
+**Phases 0-5 are complete, building, and committed. Next: Phase 6 (reminders).**
 
-Nothing is half-finished. `git status` is clean. Start Phase 5 from BUILD_SPEC.md.
+Nothing is half-finished. `git status` is clean. Start Phase 6 from BUILD_SPEC.md.
 
 Standing instructions from the user (do not ask again):
 - The user tests everything at the END. Do NOT stop and wait at 🛑 checkpoints —
@@ -71,11 +71,13 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 **NEXT UP: Phase 5 (goals, weight, AI review).** Nothing is half-finished — Phases 0-4 are complete, building, and committed.
 
 ## Phase 5: Goals, weight, AI review
-- [ ] Profile/onboarding screen
-- [ ] Target calculation + guardrails + unit tests
-- [ ] Progress tab
-- [ ] Weekly AI review (button + WorkManager Sunday 8pm)
-- [ ] Build, commit
+- [x] Profile/onboarding screen (shown on first launch when profile.isSet is false; editable later via Settings -> Profile and targets)
+- [x] Target calculation + guardrails + unit tests (Mifflin-St Jeor BMR, TDEE, 1%-of-bodyweight weekly cap, max(BMR, 1200) floor, warnings surfaced in the UI; protein 1.6 g/kg, fat >=25% kcal, carbs remainder; manual override toggle)
+- [x] Progress tab (quick-add weight, dots + 7-day moving average chart, weekly stats, protein streak)
+- [x] Weekly AI review ("Review my week" button + WorkManager Sunday 8pm, result cards, Apply button clamped to the calorie floor, past reviews listed and viewable)
+- [x] Build, commit
+
+Tests now: 41 passing (NutritionCalc 10, TargetCalculator 15, WeightStats 11, WeeklyReviewSchedule 5).
 
 ## Phase 6: Reminders
 - [ ] POST_NOTIFICATIONS request
@@ -109,6 +111,9 @@ Progress/Activity tabs are placeholders, built out in Phase 5 / Phase 4 respecti
 - Health Connect 1.1.0-alpha12 removed the plain `Metadata()` constructor; writes use `Metadata.manualEntry()`.
 - `MealRepository` takes `Provider<HealthRepository>` to avoid a construction cycle while still writing nutrition on save.
 - Steps use the AGGREGATE API (never summing raw records), because Samsung Health writes daily totals.
+- Charts are hand-drawn with Compose Canvas (7-day steps bars, weight dots + trend line) rather than Vico; the unused Vico dependency was removed to keep the APK smaller.
+- A new weigh-in recalculates targets automatically, unless the user has turned on the manual-override toggle.
+- AI-suggested calorie targets are clamped to the Phase 5 floor on Apply, so a bad suggestion cannot push the target below max(BMR, 1200).
 
 ## Needs user
 - Nothing right now.
