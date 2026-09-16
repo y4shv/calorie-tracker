@@ -3,6 +3,7 @@ package com.personal.calorietracker.data.local
 import androidx.room.TypeConverter
 import com.personal.calorietracker.data.local.entity.MealSource
 import com.personal.calorietracker.data.local.entity.MealType
+import com.personal.calorietracker.data.local.entity.Serving
 import com.personal.calorietracker.data.local.entity.WeightSource
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -32,5 +33,12 @@ class Converters {
 
     @TypeConverter
     fun toStringList(value: String): List<String> =
+        if (value.isBlank()) emptyList() else Json.decodeFromString(value)
+
+    @TypeConverter
+    fun fromServings(value: List<Serving>): String = Json.encodeToString(value)
+
+    @TypeConverter
+    fun toServings(value: String): List<Serving> =
         if (value.isBlank()) emptyList() else Json.decodeFromString(value)
 }

@@ -22,8 +22,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.personal.calorietracker.data.local.entity.MealType
 
+private enum class LogTab(val label: String) {
+    SEARCH("Search"),
+    DESCRIBE("Describe"),
+    PHOTO("Photo"),
+    MANUAL("Manual"),
+    MY_FOODS("My Foods"),
+}
+
 @Composable
 fun LogScreen(
     onNavigateToReview: () -> Unit,
@@ -46,47 +54,45 @@ fun LogScreen(
     describeViewModel: DescribeMealViewModel = hiltViewModel(),
     photoViewModel: PhotoMealViewModel = hiltViewModel(),
     myFoodsViewModel: MyFoodsViewModel = hiltViewModel(),
+    foodSearchViewModel: FoodSearchViewModel = hiltViewModel(),
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(modifier = Modifier.padding(padding)) {
-            TabRow(selectedTabIndex = selectedTab) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Describe") },
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text("Photo") },
-                )
-                Tab(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    text = { Text("Manual") },
-                )
-                Tab(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    text = { Text("My Foods") },
-                )
+            ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
+                LogTab.entries.forEachIndexed { index, tab ->
+                    Tab(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        text = { Text(tab.label) },
+                    )
+                }
             }
-            when (selectedTab) {
-                0 -> DescribeMealTab(
+            when (LogTab.entries[selectedTab]) {
+                LogTab.SEARCH -> FoodSearchTab(
+                    viewModel = foodSearchViewModel,
+                    snackbarHostState = snackbarHostState,
+                )
+                LogTab.DESCRIBE -> DescribeMealTab(
                     viewModel = describeViewModel,
                     snackbarHostState = snackbarHostState,
                     onNavigateToReview = onNavigateToReview,
                 )
-                1 -> PhotoMealTab(
+                LogTab.PHOTO -> PhotoMealTab(
                     viewModel = photoViewModel,
                     snackbarHostState = snackbarHostState,
                     onNavigateToReview = onNavigateToReview,
                 )
-                2 -> ManualAddTab(viewModel = manualViewModel, snackbarHostState = snackbarHostState)
-                else -> MyFoodsTab(viewModel = myFoodsViewModel, snackbarHostState = snackbarHostState)
+                LogTab.MANUAL -> ManualAddTab(
+                    viewModel = manualViewModel,
+                    snackbarHostState = snackbarHostState,
+                )
+                LogTab.MY_FOODS -> MyFoodsTab(
+                    viewModel = myFoodsViewModel,
+                    snackbarHostState = snackbarHostState,
+                )
             }
         }
     }

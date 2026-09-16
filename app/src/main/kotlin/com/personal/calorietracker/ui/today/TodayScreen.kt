@@ -1,5 +1,8 @@
 package com.personal.calorietracker.ui.today
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -27,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
+import com.personal.calorietracker.ui.common.AnimatedCounter
+import com.personal.calorietracker.ui.common.CalorieRing
 import java.io.File
 import com.personal.calorietracker.data.local.entity.FoodItem
 import com.personal.calorietracker.data.local.entity.MealEntry
@@ -66,7 +73,10 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
+fun TodayScreen(
+    onAddFood: () -> Unit = {},
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsState()
     val message by viewModel.message.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -89,7 +99,16 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAddFood,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Add food") },
+            )
+        },
+    ) { padding ->
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(16.dp),
@@ -215,22 +234,26 @@ private fun CalorieRingCard(eatenKcal: Int, targetKcal: Int, remainingKcal: Int)
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val progress = if (targetKcal > 0) (eatenKcal.toFloat() / targetKcal).coerceIn(0f, 1f) else 0f
-            Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.size(140.dp),
-                    strokeWidth = 12.dp,
-                )
+            val progress = if (targetKcal > 0) eatenKcal.toFloat() / targetKcal else 0f
+            CalorieRing(progress = progress) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "$eatenKcal", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    AnimatedCounter(
+                        value = eatenKcal,
+                        style = MaterialTheme.typography.displaySmall,
+                    )
                     Text(text = "of $targetKcal kcal", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = if (remainingKcal >= 0) "$remainingKcal kcal remaining" else "${-remainingKcal} kcal over",
-                style = MaterialTheme.typography.bodyMedium,
+                text = if (remainingKcal >= 0) "$remainingKcal kcal left" else "${-remainingKcal} kcal over",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (remainingKcal >= 0) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
             )
         }
     }
@@ -275,12 +298,21 @@ private fun MacroBarRow(label: String, eaten: Int, target: Int, color: Color) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             Text("$eaten / $target g", style = MaterialTheme.typography.bodySmall)
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        val progress = if (target > 0) (eaten.toFloat() / target).coerceIn(0f, 1f) else 0f
+        Spacer(modifier = Modifier.height(6.dp))
+        val target01 = if (target > 0) (eaten.toFloat() / target).coerceIn(0f, 1f) else 0f
+        val animatedProgress by animateFloatAsState(
+            targetValue = target01,
+            animationSpec = tween(durationMillis = 800),
+            label = "macroBar",
+        )
         LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
+            progress = { animatedProgress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp)),
             color = color,
+            trackColor = color.copy(alpha = 0.15f),
         )
     }
 }
@@ -320,7 +352,7 @@ private fun SwipeToDeleteMealCard(
         },
     ) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(12.dp).animateContentSize()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
                         horizontalArrangement = Arrangement.SpaceBetween,

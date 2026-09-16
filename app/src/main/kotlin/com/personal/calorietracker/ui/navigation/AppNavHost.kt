@@ -98,7 +98,9 @@ private fun MainScaffold(deepLinkRoute: String?, onDeepLinkHandled: () -> Unit) 
             startDestination = Routes.TODAY,
             modifier = Modifier.padding(padding),
         ) {
-            composable(Routes.TODAY) { TodayScreen() }
+            composable(Routes.TODAY) {
+                TodayScreen(onAddFood = { navController.navigate(Routes.LOG) })
+            }
             composable(Routes.LOG) {
                 LogScreen(onNavigateToReview = { navController.navigate(Routes.REVIEW) })
             }

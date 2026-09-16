@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.personal.calorietracker.data.local.AppDatabase
 import com.personal.calorietracker.data.local.dao.AiReviewDao
+import com.personal.calorietracker.data.local.dao.FoodDbDao
 import com.personal.calorietracker.data.local.dao.FoodItemDao
 import com.personal.calorietracker.data.local.dao.MealDao
 import com.personal.calorietracker.data.local.dao.SavedFoodDao
@@ -21,7 +22,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "calorie_tracker.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "calorie_tracker.db")
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideMealDao(db: AppDatabase): MealDao = db.mealDao()
@@ -37,4 +40,7 @@ object DatabaseModule {
 
     @Provides
     fun provideAiReviewDao(db: AppDatabase): AiReviewDao = db.aiReviewDao()
+
+    @Provides
+    fun provideFoodDbDao(db: AppDatabase): FoodDbDao = db.foodDbDao()
 }

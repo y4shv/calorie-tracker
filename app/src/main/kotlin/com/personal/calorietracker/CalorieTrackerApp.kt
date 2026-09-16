@@ -3,6 +3,7 @@ package com.personal.calorietracker
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.personal.calorietracker.data.repository.FoodDbRepository
 import com.personal.calorietracker.work.Notifications
 import com.personal.calorietracker.work.ReminderScheduler
 import com.personal.calorietracker.work.WeeklyReviewWorker
@@ -19,6 +20,8 @@ class CalorieTrackerApp : Application(), Configuration.Provider {
 
     @Inject lateinit var reminderScheduler: ReminderScheduler
 
+    @Inject lateinit var foodDbRepository: FoodDbRepository
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -30,6 +33,7 @@ class CalorieTrackerApp : Application(), Configuration.Provider {
         WeeklyReviewWorker.schedule(this)
         CoroutineScope(Dispatchers.Default).launch {
             reminderScheduler.rescheduleAll()
+            foodDbRepository.seedIfEmpty()
         }
     }
 }
